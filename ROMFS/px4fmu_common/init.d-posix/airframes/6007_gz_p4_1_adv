@@ -9,8 +9,11 @@
 # Rotors follow p4_1.params at PX4_Parameters 5032d52 (2026-12-06): motors numbered clockwise
 #   from front right, all hover spins reversed, 5 deg tilt on the four outer mounts. The model's
 #   rotor_k links match CA_ROTORk. Wing surfaces (servo_2/3) are pure ailerons; canards pitch.
-# NOT yet copied from the real aircraft (pending hover sim-to-real work):
-#   MC_* / MPC_* gains, MPC_THR_HOVER (estimated in flight), CA_SV_CSx_TRIM.
+# Controller params match flight F9 of the hover cage test 2026-12-06 (log_283 at 1198 s):
+#   MC_* / MPC_* gains, MPC_THR_HOVER, CA_SV_CSx_TRIM, VT_FWD_THRUST_EN 2, hover CA_ROTORn_KM +-0.05
+#   (as flown; PX4_Parameters changed it to +-0.015 after the test). The model's physical
+#   momentConstant is 0.015, so the allocation over-estimates yaw torque, as on the real aircraft.
+# NOT yet from the real aircraft: mass, CG, inertia, hover motor and pusher thrust (model.sdf).
 #
 
 . ${R}etc/init.d/rc.vtol_defaults
@@ -57,21 +60,23 @@ param set-default CA_ROTOR6_AX 1
 param set-default CA_ROTOR6_AZ 0
 param set-default CA_ROTOR6_PX -0.7
 
+# ESC output -> rotor speed [rad/s]: EC_MIN 106 / EC_MAX 1000 (default) with motorConstant 2.661e-05 in the
+# model fit the bench thrust curve (26.3 N at full command, THR_MDL_FAC 0.75), hover rotors and pusher alike.
 param set-default SIM_GZ_EC_FUNC1 101
-param set-default SIM_GZ_EC_MIN1 10
+param set-default SIM_GZ_EC_MIN1 106
 param set-default SIM_GZ_EC_FUNC2 102
-param set-default SIM_GZ_EC_MIN2 10
+param set-default SIM_GZ_EC_MIN2 106
 param set-default SIM_GZ_EC_FUNC3 103
-param set-default SIM_GZ_EC_MIN3 10
+param set-default SIM_GZ_EC_MIN3 106
 param set-default SIM_GZ_EC_FUNC4 104
-param set-default SIM_GZ_EC_MIN4 10
+param set-default SIM_GZ_EC_MIN4 106
 param set-default SIM_GZ_EC_FUNC5 105
-param set-default SIM_GZ_EC_MIN5 10
+param set-default SIM_GZ_EC_MIN5 106
 param set-default SIM_GZ_EC_FUNC6 106
-param set-default SIM_GZ_EC_MIN6 10
+param set-default SIM_GZ_EC_MIN6 106
 
 param set-default SIM_GZ_EC_FUNC7 107
-param set-default SIM_GZ_EC_MIN7 0
+param set-default SIM_GZ_EC_MIN7 106
 
 param set-default SIM_GZ_SV_FUNC1 201
 param set-default SIM_GZ_SV_FUNC2 202
@@ -114,32 +119,32 @@ param set-default FW_T_SINK_MAX 2.5
 param set-default FW_T_SINK_MIN 2.0
 
 param set-default MC_AIRMODE 1
-param set-default MC_ROLLRATE_P 1.15
-param set-default MC_ROLLRATE_I 0.42
-param set-default MC_ROLLRATE_D 0.0
-param set-default MC_ROLLRATE_K 0.8
-param set-default MC_PITCHRATE_P 1.45
-param set-default MC_PITCHRATE_I 0.12
-param set-default MC_PITCHRATE_D 0.0
-param set-default MC_PITCHRATE_K 0.85
-param set-default MC_YAWRATE_P 0.45
-param set-default MC_YAWRATE_I 0.2
-param set-default MC_YAWRATE_D 0.2
-param set-default MC_YAWRATE_K 2.1
-param set-default MC_ROLL_P 4.0
+param set-default MC_ROLLRATE_P 0.2035
+param set-default MC_ROLLRATE_I 0.1
+param set-default MC_ROLLRATE_D 0.003
+param set-default MC_ROLLRATE_K 0.7
+param set-default MC_PITCHRATE_P 0.25
+param set-default MC_PITCHRATE_I 0.125
+param set-default MC_PITCHRATE_D 0.0004
+param set-default MC_PITCHRATE_K 0.7
+param set-default MC_YAWRATE_P 0.233
+param set-default MC_YAWRATE_I 0.1
+param set-default MC_YAWRATE_D 0
+param set-default MC_YAWRATE_K 1.2503
+param set-default MC_ROLL_P 4.027
 param set-default MC_PITCH_P 2.5
-param set-default MC_YAW_P 3.7
+param set-default MC_YAW_P 1.9972
 param set-default MIS_TAKEOFF_ALT 20
 
 param set-default MPC_ACC_HOR_MAX 2
-param set-default MPC_XY_P 0.4
-param set-default MPC_XY_VEL_P_ACC 3.6
-param set-default MPC_XY_VEL_I_ACC 4
-param set-default MPC_XY_VEL_D_ACC 0.1
-param set-default MPC_Z_VEL_I_ACC 1.5
-param set-default MPC_Z_VEL_P_ACC 8.0
+param set-default MPC_XY_P 1.2
+param set-default MPC_XY_VEL_P_ACC 1.8
+param set-default MPC_XY_VEL_I_ACC 0.4
+param set-default MPC_XY_VEL_D_ACC 0.2
+param set-default MPC_Z_VEL_I_ACC 2
+param set-default MPC_Z_VEL_P_ACC 4
 param set-default NAV_ACC_RAD 10
-param set-default VT_FWD_THRUST_EN 3
+param set-default VT_FWD_THRUST_EN 2
 # param set-default VT_F_TRANS_THR 0.75
 param set-default VT_ARSP_TRANS 18
 param set-default VT_F_TRANS_DUR 20
@@ -209,3 +214,17 @@ param set-default VT_QC_T_ALT_LOSS 5
 param set-default VT_FW_QC_P 60
 param set-default VT_FW_QC_R 60
 param set-default VT_FW_QC_HMAX 120
+
+# --- MC / MPC values and servo trims as flown in F9 (log_283; = PX4_Parameters 08ebb70 except KM) ---
+# The rate / attitude / position gains above were changed to the real values as well.
+# Not copied (not in this firmware's SITL build): MC_YAW_TQ_CUTOFF, MPC_VEL_LP, MPC_VEL_NF_BW, MPC_VEL_NF_FRQ.
+param set-default MC_YAWRATE_MAX 60
+param set-default MPC_ALT_MODE 0
+param set-default MPC_LAND_ALT1 1
+param set-default MPC_LAND_ALT2 2
+param set-default MPC_LAND_SPEED 0.6
+param set-default MPC_THR_HOVER 0.43
+param set-default MPC_VEL_MANUAL 15
+param set-default MPC_XY_VEL_MAX 15
+param set-default CA_SV_CS0_TRIM -0.2
+param set-default CA_SV_CS1_TRIM -0.1
